@@ -111,6 +111,11 @@ def temperature(value: Any) -> float | None:
     return None if result is None or not -50 <= result <= 130 else float(result)
 
 
+def setpoint(value: Any) -> float | None:
+    """Return a calculated target; 0 means that no heat is wanted."""
+    return temperature(value) or None
+
+
 def positive(value: Any) -> bool | None:
     """Return whether a status or percentage value means running."""
     result = number(value)
@@ -210,6 +215,7 @@ BOILER_POINTS = (
         (BOILER, "SetMode"),
         Device.BOILER,
         field="flowtempdesired",
+        convert=setpoint,
         tier=Tier.PUSH,
     ),
     Point(
@@ -451,9 +457,15 @@ def circuit_points(n: int) -> tuple[Point, ...]:
             (CONTROLLER, f"Hc{n}ActualFlowTempDesired"),
             circuit,
             tier=Tier.FAST,
+            convert=setpoint,
         ),
         _temp("room_temperature", (CONTROLLER, f"Z{n}RoomTemp"), circuit),
-        _temp("room_setpoint", (CONTROLLER, f"Z{n}ActualRoomTempDesired"), circuit),
+        _temp(
+            "room_setpoint",
+            (CONTROLLER, f"Z{n}ActualRoomTempDesired"),
+            circuit,
+            convert=setpoint,
+        ),
         Point(
             key="pump",
             platform="binary_sensor",

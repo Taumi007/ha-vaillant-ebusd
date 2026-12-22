@@ -77,6 +77,7 @@ class EbusdHub:
         self.updated: dict[MessageId, datetime] = {}
         self.running = False
         self.signal = True
+        self.controller_id: str | None = None  # in the device registry
         self.circuits: list[int] = []
         self.points: dict[str, Point] = {}
         self.seen: set[str] = set()

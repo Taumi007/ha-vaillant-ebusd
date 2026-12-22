@@ -31,7 +31,12 @@ def state(hass: HomeAssistant, platform: str, key: str) -> str:
     return hass.states.get(eid(hass, platform, key)).state
 
 
-async def test_entities(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
+async def test_entities(
+    hass: HomeAssistant, loaded: MockConfigEntry, caplog: pytest.LogCaptureFixture
+) -> None:
+    # Deprecated calls are reported while the entities are set up.
+    setup_log = "".join(r.getMessage() for r in caplog.get_records("setup"))
+    assert "Detected that custom integration" not in setup_log + caplog.text
     assert state(hass, "sensor", "status") == "heating"
     assert state(hass, "sensor", "flow_temperature") == "44.0"
     assert state(hass, "sensor", "outdoor_temperature") == "1.812"
@@ -57,6 +62,7 @@ async def test_entities(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
         "Hot water",
         "Ventilation",
     }
+    assert sum(d.via_device_id is not None for d in devices) == 3
 
 
 async def test_thermostat(

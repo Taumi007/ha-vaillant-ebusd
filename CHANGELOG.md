@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-beta.2
+
+- Berechnete Sollwerte (Vorlauf, Raum) zeigen ohne Wärmeanforderung
+  *Unbekannt* statt 0 °C.
+- Veraltete Aufrufe der Geräteverwaltung von Home Assistant ersetzt.
+
 ## 0.1.0-beta.1
 
 Erste Betaversion.

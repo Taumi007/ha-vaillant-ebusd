@@ -33,9 +33,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: VaillantConfigEntry) -> 
     await hub.async_load()
     entry.runtime_data = hub
     # The other devices refer to the controller, so it has to exist first.
-    dr.async_get(hass).async_get_or_create(
-        config_entry_id=entry.entry_id, **device_info(hub, Device.CONTROLLER)
+    controller = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id,
+        **device_info(hub, Device.CONTROLLER).as_dict(),
     )
+    hub.controller_id = controller.id
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     await hub.async_start()
     await async_register_panel(hass)

@@ -160,8 +160,7 @@ class CircuitThermostat(HubEntity, ClimateEntity):
             "comfort_setpoint": self._value("day_temperature"),
             "setback_setpoint": self._value("night_temperature"),
             "flow_temperature": self._value("flow_temperature"),
-            # 0 means that the circuit wants no heat, not a flow of 0 °C.
-            "flow_target": self._value("flow_setpoint") or None,
+            "flow_target": self._value("flow_setpoint"),
             "return_temperature": hub.value(hub.points["return_temperature"]),
             "heat_curve": self._value("heat_curve"),
             "outdoor_temperature": hub.value(hub.points["outdoor_temperature"]),

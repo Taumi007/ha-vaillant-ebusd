@@ -25,20 +25,19 @@ def device_info(
 ) -> DeviceInfo:
     """Describe a device; the parts of the system hang below the controller."""
     suffix = f"{device}_{circuit}" if circuit else str(device)
-    info = DeviceInfo(
+    model = None
+    if device is Device.BOILER:
+        model = hub.entry.data.get(CONF_BOILER_MODEL, DEFAULT_BOILER_MODEL)
+    elif device is Device.CONTROLLER:
+        model = "VRC 700"
+    return DeviceInfo(
         identifiers={(DOMAIN, f"{hub.prefix}_{suffix}")},
         translation_key=device,
+        translation_placeholders={"number": str(circuit)} if circuit else None,
         manufacturer=MANUFACTURER,
+        model=model,
+        via_device_id=None if model else hub.controller_id,
     )
-    if circuit:
-        info["translation_placeholders"] = {"number": str(circuit)}
-    if device is Device.BOILER:
-        info["model"] = hub.entry.data.get(CONF_BOILER_MODEL, DEFAULT_BOILER_MODEL)
-    elif device is Device.CONTROLLER:
-        info["model"] = "VRC 700"
-    else:
-        info["via_device"] = (DOMAIN, f"{hub.prefix}_{Device.CONTROLLER}")
-    return info
 
 
 class HubEntity(Entity):

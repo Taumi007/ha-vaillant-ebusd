@@ -58,6 +58,8 @@ def test_status_and_errors() -> None:
     assert catalog.status_text(99) == "other"
     assert catalog.error_codes({"a": 28, "b": None}) == ["F.28"]
     assert catalog.temperature(-60) is None
+    assert catalog.setpoint(0) is None
+    assert catalog.setpoint(34) == 34
     assert catalog.positive("on") is True
     assert catalog.positive(0) is False
 
