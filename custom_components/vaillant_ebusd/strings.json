@@ -1,0 +1,336 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Vaillant through ebusd",
+        "description": "Reads what ebusd publishes on the MQTT broker. ebusd must run with `--mqttjson`; its MQTT discovery is not needed.",
+        "data": {
+          "topic_prefix": "ebusd's MQTT topic",
+          "boiler_model": "Boiler model"
+        },
+        "data_description": {
+          "topic_prefix": "The first part of the topics, usually ebusd.",
+          "boiler_model": "For display only: the bus does not tell the product name."
+        }
+      }
+    },
+    "error": {
+      "ebusd_not_found": "No running ebusd reports under this topic.",
+      "invalid_prefix": "The topic must not be empty or contain # or +."
+    },
+    "abort": {
+      "already_configured": "This ebusd is already configured.",
+      "mqtt_not_available": "The MQTT integration is not connected."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "fast_interval": "Polling of live values",
+          "ventilation": "Show ventilation",
+          "room_sensor": "Room sensor"
+        },
+        "data_description": {
+          "fast_interval": "How often flame, output and the circuits' flow are read.",
+          "ventilation": "The controller's settings for a ventilation unit.",
+          "room_sensor": "Current temperature of the first circuit's thermostat. For display only, the controller does not see it."
+        }
+      }
+    }
+  },
+  "device": {
+    "boiler": {
+      "name": "Gas boiler"
+    },
+    "controller": {
+      "name": "Heating controller"
+    },
+    "circuit": {
+      "name": "Heating circuit {number}"
+    },
+    "hot_water": {
+      "name": "Hot water"
+    },
+    "ventilation": {
+      "name": "Ventilation"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "bus_connection": {
+        "name": "eBUS connection"
+      },
+      "boiler_error": {
+        "name": "Error",
+        "state_attributes": {
+          "codes": {
+            "name": "Error codes"
+          }
+        }
+      },
+      "flame": {
+        "name": "Flame"
+      },
+      "pump": {
+        "name": "Heating pump"
+      },
+      "maintenance_due": {
+        "name": "Maintenance due"
+      },
+      "tank_charging": {
+        "name": "Tank charging"
+      },
+      "circuit_pump": {
+        "name": "Pump"
+      }
+    },
+    "date": {
+      "circuit_holiday_start": {
+        "name": "Holiday start"
+      },
+      "circuit_holiday_end": {
+        "name": "Holiday end"
+      }
+    },
+    "number": {
+      "hot_water_setpoint": {
+        "name": "Target temperature"
+      },
+      "max_room_humidity": {
+        "name": "Maximum room humidity"
+      },
+      "circuit_day_temperature": {
+        "name": "Day temperature"
+      },
+      "circuit_night_temperature": {
+        "name": "Night temperature"
+      },
+      "circuit_holiday_temperature": {
+        "name": "Holiday temperature"
+      },
+      "circuit_summer_limit": {
+        "name": "Summer cut-off"
+      },
+      "circuit_heat_curve": {
+        "name": "Heat curve"
+      }
+    },
+    "select": {
+      "hot_water_mode": {
+        "name": "Operating mode",
+        "state": {
+          "off": "Off (frost protection)",
+          "auto": "Weekly program",
+          "day": "Day",
+          "night": "Night"
+        }
+      },
+      "ventilation_mode": {
+        "name": "Operating mode",
+        "state": {
+          "off": "Off",
+          "auto": "Weekly program",
+          "day": "Day",
+          "night": "Night"
+        }
+      },
+      "circuit_mode": {
+        "name": "Operating mode",
+        "state": {
+          "off": "Off (frost protection)",
+          "auto": "Weekly program",
+          "day": "Day",
+          "night": "Night"
+        }
+      },
+      "circuit_special_mode": {
+        "name": "Special mode",
+        "state": {
+          "auto": "None",
+          "ventilation": "Airing",
+          "party": "Party",
+          "onedayaway": "1 day away",
+          "onedayathome": "1 day at home"
+        }
+      }
+    },
+    "switch": {
+      "hot_water_boost": {
+        "name": "Heat up once"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "no_demand": "No demand",
+          "heating_start": "Heating starts",
+          "heating": "Heating",
+          "heating_overrun": "Heating: overrun",
+          "heating_blocked": "Heating: anti-cycling time",
+          "hot_water_start": "Hot water starts",
+          "hot_water": "Heating hot water",
+          "hot_water_overrun": "Hot water: overrun",
+          "hot_water_blocked": "Hot water: anti-cycling time",
+          "waiting": "Waiting",
+          "frost_protection": "Frost protection",
+          "comfort_protection": "Comfort protection",
+          "water_pressure_high": "Water pressure too high",
+          "water_shortage": "Water shortage",
+          "other": "Other status"
+        },
+        "state_attributes": {
+          "code": {
+            "name": "Code on the display"
+          }
+        }
+      },
+      "flow_temperature": {
+        "name": "Flow temperature"
+      },
+      "return_temperature": {
+        "name": "Return temperature"
+      },
+      "flow_setpoint": {
+        "name": "Flow target temperature"
+      },
+      "modulation": {
+        "name": "Burner modulation"
+      },
+      "fan_speed": {
+        "name": "Fan speed"
+      },
+      "water_pressure": {
+        "name": "Water pressure"
+      },
+      "burner_block_time": {
+        "name": "Burner anti-cycling time"
+      },
+      "burner_hours_heating": {
+        "name": "Burner hours heating"
+      },
+      "burner_hours_hot_water": {
+        "name": "Burner hours hot water"
+      },
+      "burner_starts_heating": {
+        "name": "Burner starts heating"
+      },
+      "burner_starts_hot_water": {
+        "name": "Burner starts hot water"
+      },
+      "pump_hours": {
+        "name": "Pump hours"
+      },
+      "hours_till_service": {
+        "name": "Hours until service"
+      },
+      "failed_ignitions_first": {
+        "name": "Ignitions failed at first attempt"
+      },
+      "failed_ignitions_second": {
+        "name": "Ignitions failed at second attempt"
+      },
+      "temperature_limiter_trips": {
+        "name": "Temperature limiter trips"
+      },
+      "ignition_lockouts": {
+        "name": "Burner control lockouts"
+      },
+      "heating_load_limit": {
+        "name": "Heating output limit"
+      },
+      "hot_water_load_limit": {
+        "name": "Hot water output limit"
+      },
+      "outdoor_temperature": {
+        "name": "Outdoor temperature"
+      },
+      "outdoor_temperature_average": {
+        "name": "Average outdoor temperature"
+      },
+      "tank_temperature": {
+        "name": "Tank temperature"
+      },
+      "circuit_flow_temperature": {
+        "name": "Flow temperature"
+      },
+      "circuit_flow_setpoint": {
+        "name": "Flow target temperature"
+      },
+      "circuit_room_temperature": {
+        "name": "Room temperature"
+      },
+      "circuit_room_setpoint": {
+        "name": "Room target temperature"
+      },
+      "circuit_flow_maximum": {
+        "name": "Maximum flow temperature"
+      },
+      "circuit_flow_minimum": {
+        "name": "Minimum flow temperature"
+      },
+      "gas_energy_heating": {
+        "name": "Gas consumption heating"
+      },
+      "gas_energy_hot_water": {
+        "name": "Gas consumption hot water"
+      },
+      "heat_energy_heating": {
+        "name": "Heat heating"
+      },
+      "heat_energy_hot_water": {
+        "name": "Heat hot water"
+      },
+      "heat_output_heating": {
+        "name": "Heat output heating"
+      },
+      "heat_output_hot_water": {
+        "name": "Heat output hot water"
+      }
+    },
+    "climate": {
+      "circuit": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "scheduled": "Weekly program",
+              "comfort": "Day",
+              "setback": "Night",
+              "frost_protection": "Frost protection"
+            }
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_available": {
+      "message": "ebusd is not connected or has no bus signal."
+    },
+    "not_confirmed": {
+      "message": "The device did not confirm the change of {message}."
+    },
+    "unknown_program": {
+      "message": "There is no such weekly program."
+    },
+    "too_many_windows": {
+      "message": "At most three time windows per day are possible."
+    },
+    "invalid_time": {
+      "message": "Times must be multiples of 10 minutes."
+    },
+    "windows_overlap": {
+      "message": "Time windows must be in order and must not overlap."
+    },
+    "no_counters": {
+      "message": "The boiler's energy counters have not been read yet."
+    },
+    "too_little_gas": {
+      "message": "Too little gas was used since the first reading (at least 1 m³)."
+    },
+    "no_burner_operation": {
+      "message": "The burner did not run since the first reading."
+    }
+  }
+}

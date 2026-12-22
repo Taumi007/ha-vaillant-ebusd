@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<!-- The panel with a mock hass; see shot.js. -->
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html,body{margin:0;height:100%;font-family:Roboto,Arial,sans-serif;
+--primary-text-color:#212121;--secondary-text-color:#727272;--primary-background-color:#fafafa;--card-background-color:#fff;--divider-color:#e0e0e0;--primary-color:#03a9f4;}
+html.dark body{--primary-text-color:#e1e1e1;--secondary-text-color:#9b9b9b;--primary-background-color:#111;--card-background-color:#1c1c1c;--divider-color:#333;color-scheme:dark;}
+vaillant-ebusd-panel{position:fixed;inset:0;}</style></head>
+<body><script type="module">
+const query = new URLSearchParams(location.search);
+document.documentElement.classList.toggle("dark", query.has("dark"));
+const root = "../../custom_components/vaillant_ebusd";
+const data = await (await fetch("data.json")).json();
+const texts = await (await fetch(`${root}/translations/de.json`)).json();
+let icons = {};
+try { icons = await import("./mdi.js"); } catch { /* icons are optional */ }
+customElements.define("ha-icon", class extends HTMLElement {
+  connectedCallback() {
+    const name = "mdi" + this.getAttribute("icon").slice(4).split("-").map((p) => p[0].toUpperCase() + p.slice(1)).join("");
+    if (icons[name] === undefined && Object.keys(icons).length) console.error("no icon", this.getAttribute("icon"));
+    this.innerHTML = `<svg viewBox="0 0 24 24" style="width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px);fill:currentColor"><path d="${icons[name] ?? ""}"/></svg>`;
+  }
+});
+await import(`${root}/frontend/vaillant-ebusd-panel.js`);
+const localize = (key) => key.split(".").slice(2).reduce((node, part) => node?.[part], texts) ?? "";
+const key = Object.fromEntries(Object.entries(data.get.systems[0].entities).map(([k, id]) => [id, k.replace(/^circuit_\d_/, "circuit_")]));
+window.calls = [];
+const hass = {
+  states: data.states, language: "de", locale: { language: "de" }, dockedSidebar: "docked", user: { is_admin: true },
+  loadBackendTranslation: async () => localize,
+  formatEntityState: (st) => localize(`component.vaillant_ebusd.entity.${st.entity_id.split(".")[0]}.${key[st.entity_id]}.state.${st.state}`)
+    || ({ on: "An", off: "Aus" })[st.state] || st.state,
+  callWS: async (msg) => { calls.push(msg); return structuredClone(msg.type.endsWith("/get") ? data.get : data.get.systems[0].calibration); },
+  callService: async (...args) => {
+    calls.push(args);
+    const [, service, values, { entity_id: id }] = args;
+    const state = service === "turn_on" ? "on" : service === "turn_off" ? "off" : String(Object.values(values)[0]);
+    window.panel.hass = { ...window.panel.hass, states: { ...window.panel.hass.states, [id]: { ...window.panel.hass.states[id], state } } };
+  },
+};
+const el = document.createElement("vaillant-ebusd-panel");
+el.narrow = query.has("narrow");
+el.hass = hass;
+document.body.append(el);
+window.panel = el;
+</script></body></html>

@@ -1,0 +1,336 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Vaillant über ebusd",
+        "description": "Liest die Daten, die ebusd auf dem MQTT-Broker veröffentlicht. ebusd muss mit `--mqttjson` laufen; seine MQTT-Discovery wird nicht gebraucht.",
+        "data": {
+          "topic_prefix": "MQTT-Topic von ebusd",
+          "boiler_model": "Modell der Gastherme"
+        },
+        "data_description": {
+          "topic_prefix": "Der erste Teil der Topics, normalerweise ebusd.",
+          "boiler_model": "Nur zur Anzeige: Der Bus nennt den Handelsnamen nicht."
+        }
+      }
+    },
+    "error": {
+      "ebusd_not_found": "Unter diesem Topic meldet sich kein laufender ebusd.",
+      "invalid_prefix": "Das Topic darf nicht leer sein und weder # noch + enthalten."
+    },
+    "abort": {
+      "already_configured": "Dieser ebusd ist bereits eingerichtet.",
+      "mqtt_not_available": "Die MQTT-Integration ist nicht verbunden."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "fast_interval": "Abfrage laufender Werte",
+          "ventilation": "Lüftung anzeigen",
+          "room_sensor": "Raumfühler"
+        },
+        "data_description": {
+          "fast_interval": "Wie oft Flamme, Leistung und Vorlauf der Heizkreise gelesen werden.",
+          "ventilation": "Einstellungen des Reglers für ein Lüftungsgerät.",
+          "room_sensor": "Ist-Temperatur für das Thermostat des ersten Heizkreises. Nur Anzeige, der Regler erfährt sie nicht."
+        }
+      }
+    }
+  },
+  "device": {
+    "boiler": {
+      "name": "Gastherme"
+    },
+    "controller": {
+      "name": "Heizungsregler"
+    },
+    "circuit": {
+      "name": "Heizkreis {number}"
+    },
+    "hot_water": {
+      "name": "Warmwasser"
+    },
+    "ventilation": {
+      "name": "Lüftung"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "bus_connection": {
+        "name": "eBUS-Verbindung"
+      },
+      "boiler_error": {
+        "name": "Störung",
+        "state_attributes": {
+          "codes": {
+            "name": "Fehlercodes"
+          }
+        }
+      },
+      "flame": {
+        "name": "Flamme"
+      },
+      "pump": {
+        "name": "Heizungspumpe"
+      },
+      "maintenance_due": {
+        "name": "Wartung fällig"
+      },
+      "tank_charging": {
+        "name": "Speicherladung"
+      },
+      "circuit_pump": {
+        "name": "Pumpe"
+      }
+    },
+    "date": {
+      "circuit_holiday_start": {
+        "name": "Urlaub von"
+      },
+      "circuit_holiday_end": {
+        "name": "Urlaub bis"
+      }
+    },
+    "number": {
+      "hot_water_setpoint": {
+        "name": "Solltemperatur"
+      },
+      "max_room_humidity": {
+        "name": "Maximale Raumfeuchte"
+      },
+      "circuit_day_temperature": {
+        "name": "Tagtemperatur"
+      },
+      "circuit_night_temperature": {
+        "name": "Nachttemperatur"
+      },
+      "circuit_holiday_temperature": {
+        "name": "Urlaubstemperatur"
+      },
+      "circuit_summer_limit": {
+        "name": "Sommerabschaltung ab"
+      },
+      "circuit_heat_curve": {
+        "name": "Heizkurve"
+      }
+    },
+    "select": {
+      "hot_water_mode": {
+        "name": "Betriebsart",
+        "state": {
+          "off": "Aus (Frostschutz)",
+          "auto": "Zeitprogramm",
+          "day": "Tag",
+          "night": "Nacht"
+        }
+      },
+      "ventilation_mode": {
+        "name": "Betriebsart",
+        "state": {
+          "off": "Aus",
+          "auto": "Zeitprogramm",
+          "day": "Tag",
+          "night": "Nacht"
+        }
+      },
+      "circuit_mode": {
+        "name": "Betriebsart",
+        "state": {
+          "off": "Aus (Frostschutz)",
+          "auto": "Zeitprogramm",
+          "day": "Tag",
+          "night": "Nacht"
+        }
+      },
+      "circuit_special_mode": {
+        "name": "Sonderbetrieb",
+        "state": {
+          "auto": "Keiner",
+          "ventilation": "Stoßlüften",
+          "party": "Party",
+          "onedayaway": "1 Tag außer Haus",
+          "onedayathome": "1 Tag zu Hause"
+        }
+      }
+    },
+    "switch": {
+      "hot_water_boost": {
+        "name": "Einmal aufheizen"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "no_demand": "Kein Bedarf",
+          "heating_start": "Heizung startet",
+          "heating": "Heizt",
+          "heating_overrun": "Heizung: Nachlauf",
+          "heating_blocked": "Heizung: Brennersperrzeit",
+          "hot_water_start": "Warmwasser startet",
+          "hot_water": "Bereitet Warmwasser",
+          "hot_water_overrun": "Warmwasser: Nachlauf",
+          "hot_water_blocked": "Warmwasser: Brennersperrzeit",
+          "waiting": "Wartezeit",
+          "frost_protection": "Frostschutz",
+          "comfort_protection": "Komfortschutzbetrieb",
+          "water_pressure_high": "Wasserdruck zu hoch",
+          "water_shortage": "Wassermangel",
+          "other": "Sonstiger Status"
+        },
+        "state_attributes": {
+          "code": {
+            "name": "Code am Display"
+          }
+        }
+      },
+      "flow_temperature": {
+        "name": "Vorlauftemperatur"
+      },
+      "return_temperature": {
+        "name": "Rücklauftemperatur"
+      },
+      "flow_setpoint": {
+        "name": "Vorlauf-Solltemperatur"
+      },
+      "modulation": {
+        "name": "Brennerleistung"
+      },
+      "fan_speed": {
+        "name": "Gebläsedrehzahl"
+      },
+      "water_pressure": {
+        "name": "Wasserdruck"
+      },
+      "burner_block_time": {
+        "name": "Brennersperrzeit"
+      },
+      "burner_hours_heating": {
+        "name": "Brennerstunden Heizung"
+      },
+      "burner_hours_hot_water": {
+        "name": "Brennerstunden Warmwasser"
+      },
+      "burner_starts_heating": {
+        "name": "Brennerstarts Heizung"
+      },
+      "burner_starts_hot_water": {
+        "name": "Brennerstarts Warmwasser"
+      },
+      "pump_hours": {
+        "name": "Pumpenstunden"
+      },
+      "hours_till_service": {
+        "name": "Stunden bis zur Wartung"
+      },
+      "failed_ignitions_first": {
+        "name": "Zündungen im 1. Versuch gescheitert"
+      },
+      "failed_ignitions_second": {
+        "name": "Zündungen im 2. Versuch gescheitert"
+      },
+      "temperature_limiter_trips": {
+        "name": "Abschaltungen Temperaturbegrenzer"
+      },
+      "ignition_lockouts": {
+        "name": "Abschaltungen Feuerungsautomat"
+      },
+      "heating_load_limit": {
+        "name": "Leistungsgrenze Heizung"
+      },
+      "hot_water_load_limit": {
+        "name": "Leistungsgrenze Warmwasser"
+      },
+      "outdoor_temperature": {
+        "name": "Außentemperatur"
+      },
+      "outdoor_temperature_average": {
+        "name": "Außentemperatur Mittelwert"
+      },
+      "tank_temperature": {
+        "name": "Speichertemperatur"
+      },
+      "circuit_flow_temperature": {
+        "name": "Vorlauftemperatur"
+      },
+      "circuit_flow_setpoint": {
+        "name": "Vorlauf-Solltemperatur"
+      },
+      "circuit_room_temperature": {
+        "name": "Raumtemperatur"
+      },
+      "circuit_room_setpoint": {
+        "name": "Raum-Solltemperatur"
+      },
+      "circuit_flow_maximum": {
+        "name": "Maximale Vorlauftemperatur"
+      },
+      "circuit_flow_minimum": {
+        "name": "Minimale Vorlauftemperatur"
+      },
+      "gas_energy_heating": {
+        "name": "Gasverbrauch Heizung"
+      },
+      "gas_energy_hot_water": {
+        "name": "Gasverbrauch Warmwasser"
+      },
+      "heat_energy_heating": {
+        "name": "Wärmemenge Heizung"
+      },
+      "heat_energy_hot_water": {
+        "name": "Wärmemenge Warmwasser"
+      },
+      "heat_output_heating": {
+        "name": "Wärmeleistung Heizung"
+      },
+      "heat_output_hot_water": {
+        "name": "Wärmeleistung Warmwasser"
+      }
+    },
+    "climate": {
+      "circuit": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "scheduled": "Zeitprogramm",
+              "comfort": "Tag",
+              "setback": "Nacht",
+              "frost_protection": "Frostschutz"
+            }
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_available": {
+      "message": "ebusd ist nicht verbunden oder hat kein Bus-Signal."
+    },
+    "not_confirmed": {
+      "message": "Das Gerät hat die Änderung von {message} nicht bestätigt."
+    },
+    "unknown_program": {
+      "message": "Dieses Zeitprogramm gibt es nicht."
+    },
+    "too_many_windows": {
+      "message": "Höchstens drei Zeitfenster pro Tag sind möglich."
+    },
+    "invalid_time": {
+      "message": "Zeiten müssen auf volle 10 Minuten fallen."
+    },
+    "windows_overlap": {
+      "message": "Zeitfenster müssen aufeinander folgen und dürfen sich nicht überschneiden."
+    },
+    "no_counters": {
+      "message": "Die Energiezähler der Therme wurden noch nicht gelesen."
+    },
+    "too_little_gas": {
+      "message": "Seit der ersten Ablesung wurde zu wenig Gas verbraucht (mindestens 1 m³)."
+    },
+    "no_burner_operation": {
+      "message": "Der Brenner lief seit der ersten Ablesung nicht."
+    }
+  }
+}

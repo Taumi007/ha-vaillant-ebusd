@@ -1,0 +1,88 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "flame": {
+        "default": "mdi:fire"
+      },
+      "pump": {
+        "default": "mdi:pump"
+      },
+      "tank_charging": {
+        "default": "mdi:water-boiler"
+      },
+      "circuit_pump": {
+        "default": "mdi:pump"
+      }
+    },
+    "date": {
+      "circuit_holiday_start": {
+        "default": "mdi:calendar-start"
+      },
+      "circuit_holiday_end": {
+        "default": "mdi:calendar-end"
+      }
+    },
+    "number": {
+      "circuit_heat_curve": {
+        "default": "mdi:chart-bell-curve-cumulative"
+      },
+      "circuit_summer_limit": {
+        "default": "mdi:weather-sunny"
+      },
+      "circuit_night_temperature": {
+        "default": "mdi:weather-night"
+      },
+      "circuit_holiday_temperature": {
+        "default": "mdi:beach"
+      }
+    },
+    "select": {
+      "hot_water_mode": {
+        "default": "mdi:water-boiler"
+      },
+      "ventilation_mode": {
+        "default": "mdi:fan"
+      },
+      "circuit_mode": {
+        "default": "mdi:radiator"
+      },
+      "circuit_special_mode": {
+        "default": "mdi:party-popper"
+      }
+    },
+    "switch": {
+      "hot_water_boost": {
+        "default": "mdi:water-boiler-auto"
+      }
+    },
+    "sensor": {
+      "status": {
+        "default": "mdi:water-boiler"
+      },
+      "modulation": {
+        "default": "mdi:fire"
+      },
+      "fan_speed": {
+        "default": "mdi:fan"
+      },
+      "burner_starts_heating": {
+        "default": "mdi:counter"
+      },
+      "burner_starts_hot_water": {
+        "default": "mdi:counter"
+      },
+      "failed_ignitions_first": {
+        "default": "mdi:fire-alert"
+      },
+      "failed_ignitions_second": {
+        "default": "mdi:fire-alert"
+      },
+      "temperature_limiter_trips": {
+        "default": "mdi:thermometer-alert"
+      },
+      "ignition_lockouts": {
+        "default": "mdi:fire-off"
+      }
+    }
+  }
+}

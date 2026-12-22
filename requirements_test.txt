@@ -1,0 +1,8 @@
+# Keep homeassistant and pytest-homeassistant on the same release.
+homeassistant==2026.12.2
+pytest-homeassistant==2026.12.2
+paho-mqtt==2.1.0
+aiohasupervisor==0.11.0
+home-assistant-frontend==20261125.5
+# The test plugin patches Bluetooth; use the version Home Assistant pins.
+habluetooth==7.2.1
