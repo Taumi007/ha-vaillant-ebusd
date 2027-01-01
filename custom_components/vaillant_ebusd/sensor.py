@@ -13,7 +13,7 @@ from homeassistant.const import UnitOfEnergy, UnitOfPower
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .catalog import Device, field_number
+from .catalog import ENERGY_SUM, Device, field_number
 from .energy import KINDS
 from .entity import HubEntity, PointEntity
 from .hub import EbusdHub, VaillantConfigEntry
@@ -104,6 +104,11 @@ class EnergySensor(HubEntity, SensorEntity):
         self._kind = kind
 
     @property
+    def available(self) -> bool:
+        """Available as long as the boiler reports its counter."""
+        return super().available and self.hub.fresh(ENERGY_SUM[self._kind])
+
+    @property
     def native_value(self) -> float | None:
         """Return the total."""
         value = self.hub.energy_kwh(self._quantity, self._kind)
@@ -122,6 +127,11 @@ class HeatOutputSensor(HubEntity, SensorEntity):
         """Initialize."""
         super().__init__(hub, f"heat_output_{kind}", Device.BOILER)
         self._kind = kind
+
+    @property
+    def available(self) -> bool:
+        """Available as long as the boiler reports its counter."""
+        return super().available and self.hub.fresh(ENERGY_SUM[self._kind])
 
     @property
     def native_value(self) -> float | None:

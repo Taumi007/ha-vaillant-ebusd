@@ -79,6 +79,14 @@ class ErrorSensor(HubEntity, BinarySensorEntity):
         super().__init__(hub, "boiler_error", Device.BOILER)
 
     @property
+    def available(self) -> bool:
+        """Unavailable once the boiler is silent; unknown before the first value."""
+        hub = self.hub
+        return super().available and (
+            ERROR_MESSAGE not in hub.values or hub.fresh(ERROR_MESSAGE)
+        )
+
+    @property
     def _codes(self) -> list[str] | None:
         fields = self.hub.values.get(ERROR_MESSAGE)
         return None if fields is None else error_codes(fields)

@@ -84,5 +84,5 @@ class PointEntity(HubEntity):
 
     @property
     def available(self) -> bool:
-        """Settings are only shown as available once they were read."""
-        return super().available and self.point.message in self.hub.values
+        """Available as long as the device reports the value."""
+        return super().available and self.hub.fresh(self.point.message)

@@ -8,6 +8,8 @@
 - `hub.py` subscribes to `<prefix>/#`, requests at most one message per second
   (`/get`) and writes with `/set`. A write succeeds only when ebusd echoes the
   new value.
+- A value is outdated after three missed polls (`hub.fresh`): `hub.value` is
+  None then and the entity unavailable. Use them instead of `hub.values`.
 - Entities are created when a value was seen for the first time; the keys are
   stored, so they exist after a restart.
 - Maximum and minimum flow temperature stay read only (floor heating).
@@ -19,5 +21,5 @@
 - Checks: `pip install -r requirements_test.txt ruff`, `ruff check .`,
   `ruff format --check .`, `pytest`.
 - Release: raise the version in `manifest.json`, add a section to
-  `CHANGELOG.md`, push to `main`. Versions with `-beta.N` become pre-releases.
+  `CHANGELOG.md`, push to `main`; it is released once `validate.yml` passed. Versions with `-beta.N` become pre-releases.
 - Code and comments in English, changelog in German.

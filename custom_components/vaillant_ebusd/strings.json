@@ -331,6 +331,9 @@
     },
     "no_burner_operation": {
       "message": "The burner did not run since the first reading."
+    },
+    "implausible_reading": {
+      "message": "This does not fit the burner's operating time. Check the gas meter reading; if the first one was wrong, start over."
     }
   }
 }

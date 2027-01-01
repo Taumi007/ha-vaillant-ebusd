@@ -91,6 +91,30 @@ def test_energy_calibration() -> None:
     assert restored.gas_kwh("heating", 2800) == pytest.approx(100)
 
 
+def test_implausible_reading() -> None:
+    """A typing error does not get into the totals."""
+    meter = EnergyMeter()
+    hours = 3600
+    first = reading(100, 1000, 500)
+    first.seconds = 0
+    meter.add_reading(first, 10, 0.9)
+    second = reading(1100, 2000, 500)  # 1000 m³ instead of 10
+    second.seconds = 10 * hours
+    with pytest.raises(ValueError, match="implausible_reading"):
+        meter.add_reading(second, 10, 0.9)
+    assert meter.factor is None
+    assert meter.burner_power is None
+    second.meter = 110
+    meter.add_reading(second, 10, 0.9)
+    assert meter.burner_power == pytest.approx(10)
+    # Readings stored before the burner time was kept.
+    old = EnergyMeter.from_dict(
+        {"start": {"time": "t", "meter": 1, "sums": {"heating": 1, "hot_water": 1}}}
+    )
+    assert old.start is not None
+    assert old.start.seconds is None
+
+
 def test_power() -> None:
     power = PowerMeter()
     power.update(0, None)

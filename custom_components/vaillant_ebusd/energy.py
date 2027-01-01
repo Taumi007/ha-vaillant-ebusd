@@ -14,6 +14,8 @@ from typing import Any
 KINDS = ("heating", "hot_water")
 MIN_CUBIC_METRES = 1.0
 DEFAULT_EFFICIENCY = 0.95
+# Mean gas input in kW while the burner runs; anything else is a typing error.
+PLAUSIBLE_POWER = (1.5, 60.0)
 
 
 @dataclass
@@ -23,11 +25,19 @@ class Reading:
     time: str
     meter: float
     sums: dict[str, float]
+    seconds: float | None = None  # burner operation
 
     @property
     def total(self) -> float:
         """Sum of all counters."""
         return sum(self.sums.values())
+
+
+def _mean_power(start: Reading, end: Reading, factor: float) -> float | None:
+    if start.seconds is None or end.seconds is None or end.seconds <= start.seconds:
+        return None
+    hours = (end.seconds - start.seconds) / 3600
+    return (end.total - start.total) * factor / hours
 
 
 @dataclass
@@ -57,13 +67,25 @@ class EnergyMeter:
             raise ValueError("too_little_gas")
         if counted <= 0:
             raise ValueError("no_burner_operation")
+        factor = cubic_metres * kwh_per_m3 / counted
+        power = _mean_power(self.start, reading, factor)
+        low, high = PLAUSIBLE_POWER
+        if power is not None and not low <= power <= high:
+            raise ValueError("implausible_reading")
         gas = {k: self.gas_kwh(k, reading.sums[k]) or 0.0 for k in KINDS}
         heat = {k: self.heat_kwh(k, reading.sums[k]) or 0.0 for k in KINDS}
         self.base_gas, self.base_heat = gas, heat
         self.base_sums = dict(reading.sums)
-        self.factor = cubic_metres * kwh_per_m3 / counted
+        self.factor = factor
         self.efficiency = efficiency
         self.last = reading
+
+    @property
+    def burner_power(self) -> float | None:
+        """Return the mean gas input in kW between the two readings."""
+        if self.start is None or self.last is None or self.factor is None:
+            return None
+        return _mean_power(self.start, self.last, self.factor)
 
     def _delta(self, kind: str, counter: float | None) -> float | None:
         if self.factor is None or counter is None or kind not in self.base_sums:

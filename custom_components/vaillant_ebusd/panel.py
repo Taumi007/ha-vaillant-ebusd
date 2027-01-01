@@ -24,21 +24,24 @@ def _version() -> str:
 
 async def async_register_panel(hass: HomeAssistant) -> None:
     """Serve the panel files and add the sidebar entry (once)."""
+    version = await hass.async_add_executor_job(_version)
+    # The version is part of the path, so that an update also replaces the
+    # modules the panel imports in the browser's cache.
+    url = f"{PANEL_STATIC_URL}/{version}"
     if not hass.data.get(_STATIC_REGISTERED):
         await hass.http.async_register_static_paths(
-            [StaticPathConfig(PANEL_STATIC_URL, str(FRONTEND_DIR), False)]
+            [StaticPathConfig(url, str(FRONTEND_DIR), False)]
         )
         hass.data[_STATIC_REGISTERED] = True
     if hass.data.get(_PANEL_REGISTERED):
         return
-    version = await hass.async_add_executor_job(_version)
     await panel_custom.async_register_panel(
         hass,
         frontend_url_path=PANEL_URL_PATH,
         webcomponent_name=PANEL_COMPONENT,
         sidebar_title="Vaillant",
         sidebar_icon="mdi:water-boiler",
-        module_url=f"{PANEL_STATIC_URL}/vaillant-ebusd-panel.js?v={version}",
+        module_url=f"{url}/vaillant-ebusd-panel.js",
         require_admin=False,
     )
     hass.data[_PANEL_REGISTERED] = True

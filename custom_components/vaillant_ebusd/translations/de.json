@@ -331,6 +331,9 @@
     },
     "no_burner_operation": {
       "message": "Der Brenner lief seit der ersten Ablesung nicht."
+    },
+    "implausible_reading": {
+      "message": "Das passt nicht zur Laufzeit des Brenners. Bitte den Zählerstand prüfen; war der erste falsch, neu beginnen."
     }
   }
 }

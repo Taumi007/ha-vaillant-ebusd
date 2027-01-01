@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.0-beta.3
+
+- Antwortet ein Gerät nicht mehr, werden seine Werte nach einigen Minuten
+  *nicht verfügbar*, statt den letzten Stand weiter anzuzeigen.
+- Nach einem Ausfall werden alle Werte sofort wieder im normalen Takt
+  abgefragt, nicht erst nach bis zu sechs Stunden.
+- Thermostat: Ein zusammen mit der Temperatur gesetzter Modus wird übernommen.
+- Gaszähler-Abgleich: Ablesungen, die nicht zur Brennerlaufzeit passen, werden
+  abgelehnt; das Panel zeigt die mittlere Brennerleistung zur Kontrolle.
+- Wird die Lüftung in den Optionen abgeschaltet, verschwinden ihre Entitäten.
+- Panel: bleibt bei mehreren Anlagen erhalten, wenn eine entladen wird, und
+  lädt nach einem Update keine alten Dateien mehr aus dem Browser-Cache.
+
 ## 0.1.0-beta.2
 
 - Berechnete Sollwerte (Vorlauf, Raum) zeigen ohne Wärmeanforderung

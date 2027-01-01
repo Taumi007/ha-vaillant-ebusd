@@ -19,6 +19,7 @@ from .catalog import (
     CIRCUIT_TYPES,
     CONTROLLER,
     DAYS,
+    ENERGY_COUNT,
     ENERGY_SUM,
     EXTRA_MESSAGES,
     HEATING_TYPES,
@@ -50,6 +51,12 @@ SAVE_DELAY = 10
 # Requests without an answer before a message counts as unsupported.
 MAX_UNANSWERED = 3
 UNSUPPORTED_INTERVAL = 6 * 3600
+# A value is outdated after this many requests in vain, plus the time a
+# request may wait for its turn.
+MAX_MISSED = 3
+QUEUE_TIME = 120
+# A device that was silent for longer has been away, e.g. switched off.
+AWAY = timedelta(minutes=5)
 _INTERVALS = {
     Tier.PUSH: 600,
     Tier.MEDIUM: 300,
@@ -90,6 +97,8 @@ class EbusdHub:
         self._tiers: dict[MessageId, Tier] = {}
         self._due: dict[MessageId, float] = {}
         self._unanswered: dict[MessageId, int] = {}
+        self._heard: dict[str, datetime] = {}  # by ebusd circuit
+        self._outdated: set[MessageId] = set()
         self._listeners: set[CALLBACK_TYPE] = set()
         self._adders: dict[str, Callable[[list[Point]], None]] = {}
         self._waiting: dict[MessageId, list[Callable[[dict[str, Any]], None]]] = {}
@@ -199,17 +208,32 @@ class EbusdHub:
         """Return whether ebusd runs and hears the bus."""
         return self.running and self.signal and mqtt.is_connected(self.hass)
 
+    def fresh(self, message: MessageId) -> bool:
+        """Return whether the device still reports the message.
+
+        ebusd answers a request even if the value is the same as before, but
+        publishes nothing when the device is silent.
+        """
+        if (updated := self.updated.get(message)) is None:
+            return False
+        seconds = MAX_MISSED * self._intervals[self._tiers[message]] + QUEUE_TIME
+        return dt_util.utcnow() - updated <= timedelta(seconds=seconds)
+
     def value(self, point: Point) -> Any:
         """Return the converted value of a point, None if there is none."""
-        fields = self.values.get(point.message)
-        if fields is None:
+        if not self.fresh(point.message):
             return None
+        fields = self.values[point.message]
         value = field_value(fields, point.field)
         return point.convert(value) if point.convert else value
 
     def missing(self) -> list[str]:
         """Return the messages requested in vain."""
         return sorted("/".join(m) for m in self._tiers if m not in self.values)
+
+    def outdated(self) -> list[str]:
+        """Return the messages the device no longer reports."""
+        return sorted("/".join(m) for m in self.values if not self.fresh(m))
 
     def program_keys(self) -> list[str]:
         """Return the weekly programs of this system."""
@@ -250,8 +274,15 @@ class EbusdHub:
                 )
             return
         self._unanswered.pop(message, None)
-        self.updated[message] = dt_util.utcnow()
-        changed = self.values.get(message) != fields
+        now = dt_util.utcnow()
+        heard = self._heard.get(message[0])
+        if heard is None or now - heard > AWAY:
+            self._retry(message[0])
+        self._heard[message[0]] = now
+        # A value that was outdated counts as changed, even if it is the same.
+        changed = self.values.get(message) != fields or message in self._outdated
+        self._outdated.discard(message)
+        self.updated[message] = now
         self.values[message] = fields
         for waiter in tuple(self._waiting.get(message, ())):
             waiter(fields)
@@ -308,6 +339,21 @@ class EbusdHub:
         for message in self._due:
             self._due[message] = 0
 
+    def _retry(self, circuit: str) -> None:
+        """Ask a device that is back for what it did not answer before."""
+        for message, count in tuple(self._unanswered.items()):
+            if message[0] == circuit and count > MAX_UNANSWERED:
+                del self._unanswered[message]
+                self._due[message] = 0
+
+    @callback
+    def _check_age(self) -> None:
+        """Update the entities when values became outdated."""
+        outdated = {message for message in self.values if not self.fresh(message)}
+        if outdated != self._outdated:
+            self._outdated = outdated
+            self._notify()
+
     @callback
     def async_request(self, message: MessageId) -> None:
         """Read a message from the bus as soon as possible."""
@@ -315,6 +361,7 @@ class EbusdHub:
 
     async def _handle_tick(self, now: datetime) -> None:
         """Request at most one overdue message per second."""
+        self._check_age()
         if not self.available or not self._due:
             return
         time = self.hass.loop.time()
@@ -326,7 +373,7 @@ class EbusdHub:
         unanswered = self._unanswered.get(message, 0)
         self._unanswered[message] = unanswered + 1
         interval = self._intervals[self._tiers[message]]
-        if unanswered >= MAX_UNANSWERED:
+        if unanswered >= MAX_UNANSWERED and message not in self.values:
             interval = max(interval, UNSUPPORTED_INTERVAL)
         self._due[message] = time + interval
         try:
@@ -414,12 +461,17 @@ class EbusdHub:
     # Energy
 
     def energy_sums(self) -> dict[str, float] | None:
-        """Return the raw energy counters, None until all were read."""
-        sums = {
-            kind: number(field_value(self.values.get(ENERGY_SUM[kind], {}), "value"))
-            for kind in KINDS
+        """Return the raw energy counters, None unless all are current."""
+        return self._counters(ENERGY_SUM)
+
+    def _counters(self, messages: dict[str, MessageId]) -> dict[str, float] | None:
+        counters = {
+            kind: number(field_value(self.values[message], "value"))
+            if self.fresh(message)
+            else None
+            for kind, message in messages.items()
         }
-        return None if None in sums.values() else sums
+        return None if None in counters.values() else counters
 
     def energy_kwh(self, quantity: str, kind: str) -> float | None:
         """Return the kWh of ``quantity`` (gas or heat), None before calibration."""
@@ -450,7 +502,13 @@ class EbusdHub:
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key="no_counters"
             )
-        reading = Reading(time=dt_util.utcnow().isoformat(), meter=meter, sums=sums)
+        seconds = self._counters(ENERGY_COUNT)
+        reading = Reading(
+            time=dt_util.utcnow().isoformat(),
+            meter=meter,
+            sums=sums,
+            seconds=None if seconds is None else sum(seconds.values()),
+        )
         try:
             self.energy.add_reading(reading, kwh_per_m3, efficiency)
         except ValueError as err:

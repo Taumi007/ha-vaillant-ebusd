@@ -37,6 +37,7 @@ def _calibration(hub: EbusdHub) -> dict[str, Any]:
     return {
         "calibrated": meter.factor is not None,
         "efficiency": meter.efficiency,
+        "burner_power": meter.burner_power,
         "ready": hub.energy_sums() is not None,
         "start": meter.start and {"time": meter.start.time, "meter": meter.start.meter},
         "last": meter.last and {"time": meter.last.time, "meter": meter.last.meter},

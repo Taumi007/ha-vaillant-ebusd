@@ -28,5 +28,6 @@ async def async_get_config_entry_diagnostics(
             }
             for message, fields in sorted(hub.values.items())
         },
+        "outdated": hub.outdated(),
         "never_received": hub.missing(),
     }

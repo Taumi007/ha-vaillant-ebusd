@@ -3,15 +3,19 @@
 from __future__ import annotations
 
 from homeassistant.components import mqtt
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryNotReady
-from homeassistant.helpers import config_validation as cv, device_registry as dr
+from homeassistant.helpers import (
+    config_validation as cv,
+    device_registry as dr,
+    entity_registry as er,
+)
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 
-from .catalog import Device
+from .catalog import VENTILATION_POINTS, Device
 from .const import DOMAIN, PLATFORMS
-from .entity import device_info
+from .entity import device_info, unique_id
 from .hub import EbusdHub, VaillantConfigEntry
 from .panel import async_register_panel, async_unregister_panel
 from .websocket import async_setup_websocket
@@ -38,10 +42,28 @@ async def async_setup_entry(hass: HomeAssistant, entry: VaillantConfigEntry) -> 
         **device_info(hub, Device.CONTROLLER).as_dict(),
     )
     hub.controller_id = controller.id
+    if not hub.ventilation:
+        _remove_ventilation(hass, hub)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     await hub.async_start()
     await async_register_panel(hass)
     return True
+
+
+@callback
+def _remove_ventilation(hass: HomeAssistant, hub: EbusdHub) -> None:
+    """Remove what is left of a ventilation switched off in the options."""
+    entities = er.async_get(hass)
+    for point in VENTILATION_POINTS:
+        if entity_id := entities.async_get_entity_id(
+            point.platform, DOMAIN, unique_id(hub, point.key)
+        ):
+            entities.async_remove(entity_id)
+    devices = dr.async_get(hass)
+    identifiers = device_info(hub, Device.VENTILATION)["identifiers"]
+    for device in dr.async_entries_for_config_entry(devices, hub.entry.entry_id):
+        if device.identifiers == identifiers:
+            devices.async_remove_device(device.id)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: VaillantConfigEntry) -> bool:
@@ -49,7 +71,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: VaillantConfigEntry) ->
     if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         return False
     await entry.runtime_data.async_stop()
-    if len(hass.config_entries.async_loaded_entries(DOMAIN)) <= 1:
+    others = hass.config_entries.async_loaded_entries(DOMAIN)
+    if not any(other is not entry for other in others):
         async_unregister_panel(hass)
     return True
 

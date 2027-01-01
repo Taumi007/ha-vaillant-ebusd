@@ -279,3 +279,121 @@ async def test_config_flow(hass: HomeAssistant, mqtt_mock: object) -> None:
     )
     assert result["data"] == {"fast_interval": 90, "ventilation": False}
     await hass.async_block_till_done()
+
+
+async def test_silent_device(
+    hass: HomeAssistant,
+    loaded: MockConfigEntry,
+    ebusd: FakeEbusd,
+    freezer: object,
+) -> None:
+    """Old values are not shown as current and come back soon."""
+    boiler = {k: ebusd.values.pop(k) for k in list(ebusd.values) if k[:3] == "bai"}
+    await tick(hass, freezer, 200)
+    assert state(hass, "binary_sensor", "flame") == "on"
+    await tick(hass, freezer, 150)
+    assert state(hass, "binary_sensor", "flame") == "unavailable"
+    assert state(hass, "binary_sensor", "boiler_error") == "unavailable"
+    assert state(hass, "binary_sensor", "bus_connection") == "on"
+    assert state(hass, "sensor", "circuit_1_flow_temperature") == "33.5"
+    result = await async_get_config_entry_diagnostics(hass, loaded)
+    assert "bai/Flame" in result["outdated"]
+    assert "700/Hc1FlowTemp" not in result["outdated"]
+
+    # The same values as before, so nothing but their age has changed.
+    ebusd.values.update(boiler)
+    await tick(hass, freezer, 90)
+    assert state(hass, "binary_sensor", "flame") == "on"
+    assert state(hass, "binary_sensor", "boiler_error") == "off"
+
+
+async def test_device_away_at_start(
+    hass: HomeAssistant, ebusd: FakeEbusd, entry: MockConfigEntry, freezer: object
+) -> None:
+    """What was never answered is asked again when the device appears."""
+    boiler = {k: ebusd.values.pop(k) for k in list(ebusd.values) if k[:3] == "bai"}
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    ebusd.running()
+    await tick(hass, freezer, 420)
+    ebusd.requests.clear()
+    await tick(hass, freezer, 120)
+    assert "bai/Flame" not in ebusd.requests
+    ebusd.values.update(boiler)
+    ebusd.send("bai/Status01")  # sent by the devices themselves
+    await tick(hass, freezer, 60)
+    assert state(hass, "binary_sensor", "flame") == "on"
+
+
+async def test_unchanged_values_stay(
+    hass: HomeAssistant, loaded: MockConfigEntry, freezer: object
+) -> None:
+    await tick(hass, freezer, 900)
+    result = await async_get_config_entry_diagnostics(hass, loaded)
+    assert result["outdated"] == []
+
+
+async def test_temperature_with_mode(
+    hass: HomeAssistant, loaded: MockConfigEntry, ebusd: FakeEbusd
+) -> None:
+    await hass.services.async_call(
+        "climate",
+        "set_temperature",
+        {
+            "entity_id": eid(hass, "climate", "circuit_1_thermostat"),
+            "temperature": 22,
+            "hvac_mode": "off",
+        },
+        blocking=True,
+    )
+    assert ebusd.writes == [("700/Z1OpMode", "off"), ("700/Z1DayTemp", "22")]
+
+
+async def test_panel_with_two_systems(
+    hass: HomeAssistant, loaded: MockConfigEntry, ebusd: FakeEbusd
+) -> None:
+    other = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id="other",
+        data={"topic_prefix": "other", "boiler_model": "ecoTEC"},
+    )
+    other.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(other.entry_id)
+    assert await hass.config_entries.async_unload(other.entry_id)
+    assert "vaillant-ebusd" in hass.data["frontend_panels"]
+    assert await hass.config_entries.async_unload(loaded.entry_id)
+    assert "vaillant-ebusd" not in hass.data["frontend_panels"]
+
+
+async def test_panel_files(
+    hass: HomeAssistant, loaded: MockConfigEntry, hass_client: object
+) -> None:
+    """The panel and its modules are served below a path with the version."""
+    panel = hass.data["frontend_panels"]["vaillant-ebusd"]
+    url = panel.config["_panel_custom"]["module_url"]
+    manifest = Path(__file__).parents[1] / "custom_components" / DOMAIN
+    version = json.loads((manifest / "manifest.json").read_text())["version"]
+    assert f"/{version}/" in url
+    client = await hass_client()
+    for name in ("vaillant-ebusd-panel.js", "views.js"):
+        answer = await client.get(f"{url.rsplit('/', 1)[0]}/{name}")
+        assert answer.status == 200
+
+
+async def test_ventilation_off_and_on(
+    hass: HomeAssistant, loaded: MockConfigEntry, ebusd: FakeEbusd
+) -> None:
+    def devices() -> set[str]:
+        registry = dr.async_get(hass)
+        entries = dr.async_entries_for_config_entry(registry, loaded.entry_id)
+        return {device.name for device in entries}
+
+    assert "Ventilation" in devices()
+    for enabled in (False, True):
+        hass.config_entries.async_update_entry(loaded, options={"ventilation": enabled})
+        assert await hass.config_entries.async_reload(loaded.entry_id)
+        await hass.async_block_till_done()
+        assert ("Ventilation" in devices()) is enabled
+        found = eid(hass, "select", "ventilation_mode") is not None
+        assert found is enabled
+    assert "Hot water" in devices()

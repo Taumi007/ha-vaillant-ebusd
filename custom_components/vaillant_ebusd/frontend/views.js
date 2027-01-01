@@ -187,7 +187,8 @@ export class Views {
     const step = cal.calibrated ? t.cal_done : cal.start ? t.cal_second : t.cal_first;
     return card(t.calibration,
       hint(t.cal_intro),
-      cal.start ? h("div", {}, row(t.cal_start, when(cal.start)), cal.last ? row(t.cal_last, when(cal.last)) : null) : null,
+      cal.start ? h("div", {}, row(t.cal_start, when(cal.start)), cal.last ? row(t.cal_last, when(cal.last)) : null,
+        cal.burner_power ? row(t.cal_power, `${this.p.number(cal.burner_power, 1)} kW`) : null) : null,
       cal.ready ? h("div", {}, h("b", {}, step)) : hint(t.cal_wait),
       cal.ready && this.p.admin ? [
         field("meter", t.meter, "12345,6"),
